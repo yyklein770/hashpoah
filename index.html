@@ -39,7 +39,7 @@ textarea{min-height:150px;resize:vertical;display:block}
 .msg button:not(.txt){background:var(--bg)}
 .msg{border-radius:12px;padding:13px 14px;background:var(--field);margin:0 0 16px}.msg.err{color:var(--bad)}
 nav{position:fixed;inset:auto 0 0;padding-bottom:env(safe-area-inset-bottom);background:var(--bg);border-top:1px solid var(--line);z-index:5}
-nav .in{display:grid;grid-template-columns:repeat(4,1fr)}nav button{background:none;border-radius:0;min-height:62px;padding:6px 2px;font-size:14px;color:var(--soft);display:grid;justify-items:center;gap:2px}
+nav .in{display:grid;grid-template-columns:repeat(5,1fr)}nav button{background:none;border-radius:0;min-height:62px;padding:6px 2px;font-size:14px;color:var(--soft);display:grid;justify-items:center;gap:2px}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav [aria-current=page]{color:var(--act)}
 .num{font-size:52px;line-height:1;font-weight:600}
@@ -54,6 +54,8 @@ details{border-bottom:1px solid var(--line)}summary{min-height:48px;padding:12px
 .brief{background:var(--field);border-radius:16px;padding:16px;margin:0 0 20px}
 .act{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
 #mic{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px}#mic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}#mic.on{background:var(--gold);color:#2a1019}#mich{margin-bottom:8px}
+#nlist{margin-top:28px}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.card{background:var(--field);border-radius:16px;padding:14px;margin:0 0 10px}.card .nm{background:none;padding:0;min-height:32px;font-size:18px;text-align:start;overflow-wrap:anywhere}.card p{margin:0 0 4px}.card .hint{color:var(--soft);font-size:15px;margin-top:6px}.card .act{margin:10px 0 0}.card .act button:not(.go):not(.txt){background:var(--bg)}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.pill{min-height:36px;padding:5px 13px;border-radius:18px;font-size:14px;background:var(--bg);flex:none}.pill.today{background:var(--gold);color:#2a1019}
 #lock,#login{position:fixed;inset:0;background:var(--main);color:#fff;z-index:20;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center}
 #lock input,#login input{max-width:200px;text-align:center;font-size:24px;letter-spacing:.3em;background:#fff;color:#2a1019;border:0}#lock button,#login button{background:var(--gold);color:#2a1019;width:200px}#lock p,#login p{min-height:24px}
 #login input{max-width:300px;width:100%;font-size:17px;letter-spacing:0}#login form{display:grid;justify-items:center;gap:14px;width:min(300px,86vw)}
@@ -77,6 +79,10 @@ details{border-bottom:1px solid var(--line)}summary{min-height:48px;padding:12px
  </form>
  <div id="done" hidden></div>
 </section>
+<section id="v-next" hidden>
+ <form id="nf" autocomplete="off"><div class="f" style="margin-bottom:10px"><label for="nn">Who do you need to speak to?</label><input id="nn" dir="auto" autocapitalize="words" enterkeyhint="done" placeholder="Name, or a few with commas"><div class="sug" id="nsug" hidden></div></div>
+ <div id="nmore" hidden><div class="seg three" id="nsoon" role="group" aria-label="How soon"></div><div class="f" style="margin:10px 0"><label for="nwhy">What about? <i>optional</i></label><input id="nwhy" dir="auto" autocapitalize="sentences"></div></div>
+ <button class="go" style="width:100%">Add to my list</button><p id="nmsg" role="status" style="margin:10px 0 0"></p></form><div id="nlist"></div></section>
 <section id="v-people" hidden><div id="plist"><div class="f"><label for="find">Find someone</label><input id="find" type="search" dir="auto"></div><div class="chips" id="pf" style="margin:0 0 12px"></div><div id="pl"></div></div><div id="person" hidden></div></section>
 <section id="v-progress" hidden></section>
 <section id="v-setup" hidden></section>
@@ -111,7 +117,7 @@ POINTS TO KEEP FUTURE CONVERSATIONS MEANINGFUL
  * [1 bullet point: A subtle dynamic, risk, or balance issue to keep an eye on moving forward]`;
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const S={rows:null,tab:'log',person:null,group:'',pf:'All',busy:false,briefs:{},all:false};
-let cfg={zal:5,unit:'conversations',per:'2 weeks',from:'2026-12-20',list:[],mes:[],zs:'2026-08-28',adj:3,breaks:[{a:'2026-09-11',b:'2026-09-13'},{a:'2026-09-21',b:'2026-10-07'},{a:'2026-12-06',b:'2026-12-13'}],goal:0,gap:30,style:STYLE,off:[],diff:[]},cfgOk=false;
+let cfg={zal:5,unit:'conversations',per:'2 weeks',from:'2026-12-20',list:[],mes:[],pins:[],snooze:{},zs:'2026-08-28',adj:3,breaks:[{a:'2026-09-11',b:'2026-09-13'},{a:'2026-09-21',b:'2026-10-07'},{a:'2026-12-06',b:'2026-12-13'}],goal:0,gap:30,style:STYLE,off:[],diff:[]},cfgOk=false;
 const store={get(k){try{return sessionStorage.getItem(k)}catch{return null}},set(k,v){try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch{}}};
 const p2=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),today=()=>iso(new Date());
 const us=i=>{const[y,m,d]=i.split('-');return +m+'/'+ +d+'/'+y},stamp=d=>us(iso(d))+' '+d.getHours()+':'+p2(d.getMinutes())+':'+p2(d.getSeconds());
@@ -140,8 +146,9 @@ const why=e=>({offline:'You’re offline.',net:'Couldn’t reach your Google She
 function parse(v){const al={};v.forEach((r,i)=>{if(i&&clean(r[8]))al[clean(r[1])]=clean(r[8])});
  return v.map((r,i)=>({r:i+1,ts:r[0]||'',raw:clean(r[1]),old:r[2]||'',date:toIso(r[3])||toIso(r[0]),min:+r[4]||0,notes:r[5]||'',time:t24(r[6]),set:r[7]||'',name:clean(r[8])||al[clean(r[1])]||clean(r[1]),g:r[7]=='Zal'?ZAL:GROUPS.includes(r[7])?r[7]:OLD[r[2]]||UN})).slice(1).filter(e=>e.raw).map(e=>e.g==UN&&cfg.list.length?{...e,g:(e.date>=year()||e.date>=zStart())&&onList(e.name)?ZAL:'Alumni'}:e).sort((a,b)=>b.date.localeCompare(a.date)||b.r-a.r)}
 let first=null;
-function take(d){S.listErr=!!d.listErr;if(!d.listErr&&JSON.stringify([d.list,d.mes])!=JSON.stringify([cfg.list,cfg.mes])){cfg={...cfg,list:d.list,mes:d.mes};if(cfgOk)saveCfg({})}S.rows=parse(d.values)}
-async function load(){const d=first||await api('rows');first=null;if(!Array.isArray(d.values))throw{code:'bad'};take(d)}
+let saving=0;
+function take(d){if(d.cfg&&!saving)cfg={...cfg,...d.cfg};S.listErr=!!d.listErr;if(!d.listErr&&JSON.stringify([d.list,d.mes])!=JSON.stringify([cfg.list,cfg.mes])){cfg={...cfg,list:d.list,mes:d.mes};if(cfgOk)saveCfg({})}S.rows=parse(d.values);const left=cfg.pins.filter(x=>!metPin(x));if(left.length!=cfg.pins.length&&cfgOk)saveCfg({pins:left})}
+async function load(){const d=first||await api('boot');first=null;if(!Array.isArray(d.values))throw{code:'bad'};take(d)}
 async function refresh(){$('alert').hidden=true;try{await load()}catch(e){$('alert').innerHTML=esc(why(e))+' <button class="txt" data-a="retry">Try again</button>';$('alert').hidden=false}draw()}
 const ref=e=>({r:e.r,ts:e.ts,raw:e.raw});
 /* the script checks each entry again right before changing it, in case the sheet moved */
@@ -150,7 +157,7 @@ async function putMany(list,col,val){await change(list.map(e=>({...ref(e),col,va
 
 /* settings */
 async function loadCfg(){try{const d=await api('boot');if(d.cfg)cfg={...cfg,...d.cfg};cfgOk=true;first=d}catch(e){S.bootErr=e}}
-async function saveCfg(ch){if(!cfgOk)await loadCfg();cfg={...cfg,...ch};if(!cfgOk)return false;try{await api('cfg',{cfg});return true}catch{return false}}
+async function saveCfg(ch){if(!cfgOk)await loadCfg();cfg={...cfg,...ch};if(!cfgOk)return false;saving++;try{await api('cfg',{cfg});return true}catch{return false}finally{saving--}}
 async function hash(pin,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);return[...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:200000},k,256))].map(b=>p2(b.toString(16))).join('')}
 
 /* people */
@@ -177,14 +184,44 @@ function pace(){const z=S.rows.filter(e=>e.g==ZAL&&e.date>=zStart()&&e.date<=tod
 function twins(){const ps=people(),o=[];ps.forEach((a,i)=>ps.slice(i+1).forEach(b=>{const k=[a.name,b.name].sort().join('|');if(cfg.diff.includes(k))return;
  if(alike(a.name,b.name))o.push([a,b,k])}));return o}
 
+/* who to speak to next */
+const tsMs=t=>{const m=/^(\d+)\/(\d+)\/(\d{4}) (\d+):(\d+):(\d+)/.exec(t||'');return m?+new Date(+m[3],m[1]-1,+m[2],+m[4],+m[5],+m[6]):0};
+/* a name comes off his list once a conversation with him is logged after it was added */
+const metPin=x=>S.rows.some(e=>e.g!='Parent'&&same(e.name,x.n)&&tsMs(e.ts)>x.at&&e.date>=x.day);
+const pinOf=n=>cfg.pins.find(x=>same(x.n,n)),SOON=['Today','This week','Soon'];
+const roster=()=>{const ps=people();return[...ps,...[...cfg.list,...cfg.mes].filter(n=>!ps.some(p=>same(n,p.name))).map(n=>({name:n,es:[],g:onList(n)?ZAL:'Mesivta',last:''}))]};
+const grp=p=>onList(p.name)?ZAL:onMes(p.name)?'Mesivta':p.g=='Mesivta'||p.g=='Was Mesivta'||p.g==UN?'Alumni':p.g;
+const look=q=>{q=clean(q).toLowerCase();return q?roster().filter(p=>p.name.toLowerCase().startsWith(q)||p.name.toLowerCase().split(/\s+/).some(w=>w.startsWith(q))):[]};
+function follow(p){const e=p.es.find(e=>e.g!='Parent'&&e.notes);if(!e)return'';const t=e.notes.split(/POINTS TO KEEP[^\n]*\n/i)[1];if(!t)return'';const l=t.split('\n').map(x=>x.trim().replace(/^[*•–-]\s*/,'').replace(/\*\*/g,'')).find(x=>x.length>8);return l?(l.length>130?l.slice(0,l.lastIndexOf(' ',130))+'…':l):''}
+function suggest2(){const now=today(),from=period(),behind=cfg.zal?pace().need>0:false,seen=[];
+ let c=roster().filter(p=>p.g!='Parent'&&!cfg.off.includes(p.name)&&!pinOf(p.name)&&!(cfg.snooze[p.name]>now)).filter(p=>{if(seen.some(n=>same(n,p.name)))return false;seen.push(p.name);return true}).map(p=>{
+  const g=grp(p),mine=S.rows.filter(e=>e.g!='Parent'&&e.date<=now&&same(e.name,p.name)),last=mine[0]?.date||'',d=last?yd(last):999,listed=onList(p.name)||onMes(p.name),yr=last>=[year(),zStart()].sort()[0];
+  if((!listed&&(!yr||d<cfg.gap))||d<7)return null;
+  let k=Math.min(yr?d:75,90);if(g==ZAL)k*=last>=from?.35:behind?1.5:1.1;else if(!listed)k*=.75;
+  return{p,g,k,why:(!yr&&listed?'Not spoken to yet this year':'Last spoke '+ago(days(last)).toLowerCase())+(g==ZAL&&last<from&&behind?', and he counts toward your Zal goal':'')}}).filter(Boolean);
+ const o=[],n={};while(c.length&&o.length<15){c.sort((a,b)=>b.k*.72**(n[b.g]||0)-a.k*.72**(n[a.g]||0));const x=c.shift();n[x.g]=(n[x.g]||0)+1;o.push(x);if(o.length%5==0)for(const g in n)n[g]=0}return o}
+function drawNext(){$('nsoon').innerHTML=SOON.map((t,i)=>`<button type="button" data-soon="${i}" aria-pressed="${S.soon==i}">${t}</button>`).join('');const el=$('nlist');if(!S.rows)return el.innerHTML='<h2>Suggested</h2>'+empty();
+ const pins=[...cfg.pins].sort((a,b)=>a.s-b.s||a.at-b.at),sg=suggest2(),R=roster();$('sub').innerHTML=pins.length?`<p>${pins.length} on your list</p>`:'';
+ el.innerHTML=(pins.length?'<h2>You want to speak to</h2>'+pins.map(x=>{const p=R.find(p=>same(p.name,x.n)),l=p?.es.find(e=>e.g!='Parent')?.date,w=days(x.day),h=p&&!x.why?follow(p):'';return`<div class="card"><div class="top"><button class="nm" ${p?.es.length?`data-p="${esc(p.name)}"`:'disabled style="opacity:1"'} dir="auto">${esc(p?.name||x.n)}</button><button class="pill${x.s?'':' today'}" data-bump="${x.at}" aria-label="${SOON[x.s]}. Tap to change">${SOON[x.s]}</button></div>${x.why?`<p dir="auto">${esc(x.why)}</p>`:''}<p><small>${p?(grp(p)=='Parent'?'Parents':grp(p))+', '+(l?'last spoke '+ago(days(l)).toLowerCase():'not spoken to yet'):'New name'}${w>6?'. On your list for '+w+' days':''}</small></p>${h?`<p class="hint" dir="auto">Follow up: ${esc(h)}</p>`:''}<div class="act"><button class="go" data-new="${esc(p?.name||x.n)}">Log it</button><button data-unpin="${x.at}">Remove</button></div></div>`}).join(''):'')+
+ `<h2>Suggested${pins.length?' after that':''}</h2>`+((S.sgAll?sg:sg.slice(0,5)).map(({p,g,why})=>{const h=follow(p);return`<div class="card"><div class="top"><button class="nm" ${p.es.length?`data-p="${esc(p.name)}"`:'disabled style="opacity:1"'} dir="auto">${esc(p.name)}</button><small style="padding-top:6px;flex:none">${g}</small></div><p>${why}</p>${h?`<p class="hint" dir="auto">Follow up: ${esc(h)}</p>`:''}<div class="act"><button data-pin="${esc(p.name)}">Add to my list</button><button data-snooze="${esc(p.name)}">Not this week</button></div></div>`}).join('')||'<p>You’re caught up with everyone. Yasher koach!</p>')+(sg.length>5&&!S.sgAll?'<button class="txt" data-a="sgall">Show more</button>':'')}
+function pinAdd(names,s,why){const at=Date.now(),nw=names.filter(n=>!pinOf(n)).map((n,i)=>({n,s,why,at:at+i,day:today()})),old=names.filter(pinOf);cfg.pins=cfg.pins.map(x=>old.some(n=>same(x.n,n))?{...x,s:Math.min(x.s,s),why:why||x.why}:x);return keepCfg({pins:[...cfg.pins,...nw]})}
+/* shows the change at once, and says so if it couldn't be saved */
+async function keepCfg(ch){cfg={...cfg,...ch};draw();if(!await saveCfg(ch))$('nmsg').textContent='That couldn’t be saved. Check your connection and try again.'}
+S.soon=1;
+$('nf').addEventListener('submit',async e=>{e.preventDefault();if(!S.rows)return $('nmsg').textContent='Still loading. Try again in a moment.';const parts=$('nn').value.split(/[,\n]/).map(clean).filter(Boolean);if(!parts.length)return $('nn').focus();
+ const ok=[],ask=[];for(const n of parts){const R=roster(),x=R.find(p=>p.name.toLowerCase()==n.toLowerCase())||R.find(p=>same(p.name,n)),m=x?[x]:look(n);if(m.length>1)ask.push(n);else ok.push(m[0]?.name||n)}
+ const why=clean($('nwhy').value);$('nn').value=ask.join(', ');if(!ask.length){$('nwhy').value='';$('nmore').hidden=true;$('nn').blur()}nsug();$('nmsg').textContent=(ok.length?'Added '+ok.join(', ')+'. ':'')+(ask.length?'There’s more than one '+ask[0]+'. Tap the right one above.':'');if(ok.length)await pinAdd(ok,S.soon,why);if(!ask.length)S.soon=1;drawNext()});
+function nsug(){const v=$('nn').value,q=v.split(',').at(-1),l=S.rows?look(v.includes(',')&&!clean(q)?'':q).slice(0,6):[],h=!l.length||(l.length==1&&l[0].name.toLowerCase()==clean(q).toLowerCase());$('nsug').hidden=h;$('nsug').innerHTML=h?'':l.map(p=>`<button type="button" data-ns="${esc(p.name)}"><span dir="auto">${esc(p.name)}</span><small>${grp(p)=='Parent'?'Parents':grp(p)}</small></button>`).join('');if(clean(v))$('nmore').hidden=false}
+$('nn').addEventListener('input',nsug);
+
 /* views */
-const ICON={log:'<path d="M12 5v14M5 12h14"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.300.8 3.500 2.700 3.500 5.500"/>',progress:'<path d="M5 20v-7M12 20V5M19 20v-10"/>',setup:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>'};
-const TABS={log:'Log',people:'People',progress:'Progress',setup:'Setup'};
+const ICON={log:'<path d="M12 5v14M5 12h14"/>',next:'<path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M9 10.500h6M12.500 8l2.500 2.500-2.500 2.500"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.300.8 3.500 2.700 3.500 5.500"/>',progress:'<path d="M5 20v-7M12 20V5M19 20v-10"/>',setup:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>'};
+const TABS={log:'Log',next:'Next',people:'People',progress:'Progress',setup:'Setup'};
 $('nav').innerHTML=Object.entries(TABS).map(([k,v])=>`<button data-tab="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${v}</button>`).join('');
 const waiting='<p>Loading your conversations…</p>',down='<p>Your conversations haven’t loaded yet.</p>';
 function draw(){for(const k in TABS)$('v-'+k).hidden=k!=S.tab;document.querySelectorAll('nav button').forEach(b=>b.dataset.tab==S.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
- $('ttl').textContent=S.tab=='people'&&S.person?S.person:S.tab=='log'?'Hashpoah':TABS[S.tab];$('sub').innerHTML='';
- if(S.tab=='log')$('sub').innerHTML=S.rows?weekLine():'<p>Log a conversation</p>';if(S.tab=='people')drawPeople();if(S.tab=='progress')drawProgress();if(S.tab=='setup')drawSetup()}
+ $('ttl').textContent=S.tab=='people'&&S.person?S.person:S.tab=='log'?'Hashpoah':S.tab=='next'?'Who’s next':TABS[S.tab];$('sub').innerHTML='';
+ if(S.tab=='log')$('sub').innerHTML=S.rows?weekLine():'<p>Log a conversation</p>';if(S.tab=='people')drawPeople();if(S.tab=='next')drawNext();if(S.tab=='progress')drawProgress();if(S.tab=='setup')drawSetup()}
 const wk=()=>(S.rows||[]).filter(e=>weekOf(e.date)==weekOf(today())&&e.date<=today());
 function weekLine(){const n=wk().length;return cfg.goal?`<div class="bar"><i style="width:${Math.min(100,n/cfg.goal*100)}%"></i></div><p>${n} of ${cfg.goal} conversations this week</p>`:`<p>${plural(n,'conversation')} this week</p>`}
 const empty=()=>$('alert').hidden?waiting:down;
@@ -200,7 +237,7 @@ function fmt(t){return esc(t).replace(/\u200b/g,'').split('\n').map(l=>{const s=
 function drawPerson(){const p=people().find(x=>x.name==S.person);if(!p){$('person').innerHTML=S.rows?'<button class="txt" data-a="back">All people</button><p>No conversations found.</p>':empty();return}
  $('sub').innerHTML=`<p>${p.g=='Parent'?'Parents only':p.g}. ${plural(p.es.length,'conversation')}, ${mins(p.es.reduce((a,e)=>a+e.min,0))}. Last one ${ago(days(p.last)).toLowerCase()}.</p>`;
  const b=S.briefs[p.name],off=cfg.off.includes(p.name);
- $('person').innerHTML=`<div class="act"><button class="txt" data-a="back">All people</button></div><div id="sumbox">${sumBox(p)}</div><div class="act"><button class="go" data-a="brief" ${b?.busy?'disabled':''}>${b?.busy?'Reading your notes…':'Remind me what we spoke about'}</button><button data-a="logp">Log a conversation</button></div>${b?.err?`<div class="msg err">${esc(b.err)}</div>`:''}${b?.text?`<div class="brief note" aria-live="polite">${fmt(b.text)}</div>`:''}<h2>Conversations</h2>`+p.es.map((e,i)=>`<details ${i?'':'open'}><summary>${nice(e.date)} <small>${e.min} min, ${e.g}${e.time?', '+t12(e.time):''}</small></summary><div class="note">${e.notes?fmt(e.notes):'<p>No notes.</p>'}</div><div class="act"><button data-edit="${e.r}">Edit</button></div></details>`).join('')+`<div class="act"><button class="txt" data-a="off">${off?'Remind me about him again':'Leave him out of reminders'}</button></div>`;ensureSum(p)}
+ $('person').innerHTML=`<div class="act"><button class="txt" data-a="back">All people</button></div><div id="sumbox">${sumBox(p)}</div><div class="act"><button class="go" data-a="brief" ${b?.busy?'disabled':''}>${b?.busy?'Reading your notes…':'Remind me what we spoke about'}</button><button data-a="logp">Log a conversation</button><button data-a="pinme">${pinOf(p.name)?'Take off my list':'Need to speak to him'}</button></div>${b?.err?`<div class="msg err">${esc(b.err)}</div>`:''}${b?.text?`<div class="brief note" aria-live="polite">${fmt(b.text)}</div>`:''}<h2>Conversations</h2>`+p.es.map((e,i)=>`<details ${i?'':'open'}><summary>${nice(e.date)} <small>${e.min} min, ${e.g}${e.time?', '+t12(e.time):''}</small></summary><div class="note">${e.notes?fmt(e.notes):'<p>No notes.</p>'}</div><div class="act"><button data-edit="${e.r}">Edit</button></div></details>`).join('')+`<div class="act"><button class="txt" data-a="off">${off?'Remind me about him again':'Leave him out of reminders'}</button></div>`;ensureSum(p)}
 function drawProgress(){const el=$('v-progress');if(!S.rows)return el.innerHTML=empty();const now=today(),R=S.rows.filter(e=>e.date<=now),w=wk(),n=w.length,mt=w.reduce((a,e)=>a+e.min,0);
  const cnt={};R.forEach(e=>{const k=weekOf(e.date);cnt[k]=(cnt[k]||0)+1});const wks=[...Array(12)].map((_,i)=>{const d=D(weekOf(now));d.setDate(d.getDate()-7*(11-i));return iso(d)});
  const need=cfg.goal||1;let st=n>=need?1:0;for(let d=D(weekOf(now));;){d.setDate(d.getDate()-7);const k=iso(d);if((cnt[k]||0)>=need)st++;else if(!offWeek(k))break}
@@ -328,11 +365,14 @@ const eSave=b=>{const n=clean($('e-name').value),d=$('e-date').value,m=+$('e-dur
 
 /* taps */
 async function job(b,fn){if(S.busy)return;S.busy=true;b.disabled=true;const t=b.textContent;b.textContent='Saving…';$('alert').hidden=true;try{await fn()}catch(e){$('alert').textContent=why(e);$('alert').hidden=false;scrollTo(0,0)}S.busy=false;b.disabled=false;b.textContent=t;draw()}
-const go=t=>{S.tab=t;S.all=false;if(location.hash!='#'+t)history.replaceState(null,'','#'+t);draw();scrollTo(0,0)};
+const go=t=>{S.tab=t;S.all=S.sgAll=false;if($('nmsg'))$('nmsg').textContent='';if(location.hash!='#'+t)history.replaceState(null,'','#'+t);draw();scrollTo(0,0)};
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset,a=d.a;
  if(d.tab){S.person=null;if(d.tab=='log'){$('form').hidden=false;$('done').hidden=true}return go(d.tab)}
  if(d.g){S.group=d.g;segs();return keep()}if(d.m){$('dur').value=d.m;segs();return keep()}if(d.s)return pick(d.s);
  if(d.pf){S.pf=d.pf;return drawPeople()}if(d.p){S.person=d.p;return go('people')}if(d.edit)return openEdit(+d.edit);
+ if(d.soon){S.soon=+d.soon;return drawNext()}if(d.ns){const v=$('nn').value.split(',');v[v.length-1]=(v.length>1?' ':'')+d.ns;$('nn').value=v.join(',');return nsug()}
+ if(d.pin)return pinAdd([d.pin],1,'');if(d.unpin)return keepCfg({pins:cfg.pins.filter(x=>x.at!=d.unpin)});if(d.bump)return keepCfg({pins:cfg.pins.map(x=>x.at==d.bump?{...x,s:(x.s+2)%3}:x)});
+ if(d.snooze)return keepCfg({snooze:{...Object.fromEntries(Object.entries(cfg.snooze).filter(([,v])=>v>today())),[d.snooze]:add(today(),7)}});if(a=='sgall'){S.sgAll=true;return drawNext()}if(a=='pinme'){const x=pinOf(S.person);return x?keepCfg({pins:cfg.pins.filter(y=>y!=x)}):pinAdd([S.person],1,'')}
  if(d.sort)return job(b,()=>putMany(people().find(p=>p.name==d.n).es.filter(e=>e.g==UN),8,d.sort));
  if(d.tw){const t=twins()[d.tw],k=+d.k;return job(b,()=>putMany(t[1-k].es,9,t[k].name))}
  if(d.diff){await saveCfg({diff:[...cfg.diff,d.diff]});return draw()}
