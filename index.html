@@ -36,7 +36,7 @@ textarea{min-height:150px;resize:vertical;display:block}
 .sug button,.row{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;border-radius:0;background:none;text-align:start;border-bottom:1px solid var(--line);padding:12px 4px;font-weight:400}
 .sug button{padding:12px 13px}.sug button:last-child{border:0}
 .row b{display:block;font-weight:500}.row small,small{color:var(--soft);font-size:14px}.row>span:last-child{text-align:end;flex:none}
-.msg button:not(.txt){background:var(--bg)}
+.msg button:not(.txt):not(.go){background:var(--bg)}
 .msg{border-radius:12px;padding:13px 14px;background:var(--field);margin:0 0 16px}.msg.err{color:var(--bad)}
 nav{position:fixed;inset:auto 0 0;padding-bottom:env(safe-area-inset-bottom);background:var(--bg);border-top:1px solid var(--line);z-index:5}
 nav .in{display:grid;grid-template-columns:repeat(5,1fr)}nav button{background:none;border-radius:0;min-height:62px;padding:6px 2px;font-size:14px;color:var(--soft);display:grid;justify-items:center;gap:2px}
@@ -284,7 +284,7 @@ function drawSetup(){const el=$('v-setup');if(el.contains(document.activeElement
  <div class="f"><label for="s-zal">${ZAL} goal</label><input id="s-zal" type="number" inputmode="decimal" min="0" step="any" value="${cfg.zal||''}"></div>
  <div class="two"><div class="f"><label for="s-unit">Counted in</label><select id="s-unit">${o('Bochurim','Different Bochurim',cfg.unit)+o('conversations','Conversations',cfg.unit)+o('hours','Hours',cfg.unit)}</select></div><div class="f"><label for="s-per">Every</label><select id="s-per">${o('2 weeks','Two weeks',cfg.per)+o('week','Week',cfg.per)+o('month','Month',cfg.per)}</select></div></div>
  <div class="f"><label for="s-from">Two weeks count from</label><input id="s-from" type="date" value="${cfg.from}"></div>
- <h2>Vacations</h2><p>These days don’t count toward your two weeks, your weeks in a row or reminders.</p>${cfg.breaks.map((b,i)=>`<div class="split"><span>${nice(b.a)} to ${nice(b.b)}</span><button class="txt" data-nob="${i}">Remove</button></div>`).join('')}
+ <h2>Vacations</h2><p>These days don’t count toward your two weeks, your weeks in a row or reminders.</p>${cfg.breaks.map((b,i)=>S.eb===i?`<div class="msg"><div class="two"><div class="f"><label for="eb-a">First day off</label><input id="eb-a" type="date" value="${b.a}"></div><div class="f"><label for="eb-b">Last day off</label><input id="eb-b" type="date" value="${b.b}"></div></div><div class="act" style="margin:0"><button class="go" data-a="ebsave">Save</button><button data-a="ebx">Cancel</button><button class="txt bad" data-nob="${i}">Remove</button></div></div>`:`<div class="split" style="align-items:center"><span>${nice(b.a)} to ${nice(b.b)} <small>${plural(Math.round((D(b.b)-D(b.a))/864e5)+1,'day')}</small></span><button class="txt" data-eb="${i}">Edit</button></div>`).join('')}
  <div class="two"><div class="f"><label for="b-a">First day off</label><input id="b-a" type="date"></div><div class="f"><label for="b-b">Last day off</label><input id="b-b" type="date"></div></div><div class="act"><button data-a="addb">Add vacation</button></div><p id="b-msg" role="status"></p>
  <h2>My lists</h2><p>${cfg.list.length} in Zal - Shiur Alef and ${cfg.mes.length} in my Gemara class. Add or remove names in the Google Sheet, and the app follows.${S.listErr?' The sheet couldn’t be read just now, so this is the last copy.':''}</p>
  <div class="f"><label for="s-zs">Check if I’m behind starting from</label><input id="s-zs" type="date" value="${zStart()}"></div>
@@ -387,7 +387,7 @@ const eSave=b=>{const n=clean($('e-name').value),d=$('e-date').value,m=+$('e-dur
 
 /* taps */
 async function job(b,fn){if(S.busy)return;S.busy=true;b.disabled=true;const t=b.textContent;b.textContent='Saving…';$('alert').hidden=true;try{await fn()}catch(e){$('alert').textContent=why(e);$('alert').hidden=false;scrollTo(0,0)}S.busy=false;b.disabled=false;b.textContent=t;draw()}
-const go=t=>{S.tab=t;S.all=S.sgAll=false;if($('nmsg'))$('nmsg').textContent='';if(location.hash!='#'+t)history.replaceState(null,'','#'+t);draw();scrollTo(0,0)};
+const go=t=>{S.eb=null;S.tab=t;S.all=S.sgAll=false;if($('nmsg'))$('nmsg').textContent='';if(location.hash!='#'+t)history.replaceState(null,'','#'+t);draw();scrollTo(0,0)};
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset,a=d.a;
  if(d.tab){S.person=null;if(d.tab=='log'){$('form').hidden=false;$('done').hidden=true}return go(d.tab)}
  if(d.g){S.group=d.g;segs();return keep()}if(d.m){$('dur').value=d.m;segs();return keep()}if(d.s)return pick(d.s);
@@ -405,7 +405,9 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button')
  if(a=='sumretry'){delete sums[S.person];return draw()}if(a=='brief')return brief(S.person);
  if(a=='off'){const n=S.person;await saveCfg({off:cfg.off.includes(n)?cfg.off.filter(x=>x!=n):[...cfg.off,n]});return draw()}
  if(a=='savecfg'){b.disabled=true;const ok=await saveCfg({goal:Math.max(0,+$('s-goal').value||0),zal:Math.max(0,+$('s-zal').value||0),unit:$('s-unit').value,per:$('s-per').value,from:$('s-from').value||cfg.from,zs:$('s-zs').value,adj:Math.max(0,+$('s-adj').value||0),gap:Math.max(1,+$('s-gap').value||30),style:$('s-style').value.trim()||STYLE});b.disabled=false;if(ok)load().catch(()=>{});$('s-msg').textContent=ok?'Saved.':'Couldn’t save. Check your connection and try again.';return}
- if(d.nob){const o=cfg.breaks,g=o[d.nob];b.disabled=true;const ok=await saveCfg({breaks:o.filter(x=>x!=g)});if(!ok)cfg.breaks=o;else S.gone=g;draw();$('b-msg').innerHTML=ok?`Removed ${nice(g.a)} to ${nice(g.b)}. <button class="txt" data-a="undob">Undo</button>`:'Couldn’t save. Try again.';return}
+ if(d.eb){S.eb=+d.eb;return draw()}if(a=='ebx'){S.eb=null;return draw()}
+ if(a=='ebsave'){const x=$('eb-a').value,y=$('eb-b').value,o=cfg.breaks;if(!x||!y||y<x||(D(y)-D(x))/864e5>120)return $('b-msg').textContent='The last day has to be on or after the first.';b.disabled=true;const ok=await saveCfg({breaks:o.map((q,i)=>i==S.eb?{a:x,b:y}:q).sort((p,q)=>p.a.localeCompare(q.a))});if(ok)S.eb=null;else cfg.breaks=o;b.disabled=false;if(ok)draw();$('b-msg').textContent=ok?'Vacation updated.':'Couldn’t save. Try again.';return}
+ if(d.nob){S.eb=null;const o=cfg.breaks,g=o[d.nob];b.disabled=true;const ok=await saveCfg({breaks:o.filter(x=>x!=g)});if(!ok)cfg.breaks=o;else S.gone=g;draw();$('b-msg').innerHTML=ok?`Removed ${nice(g.a)} to ${nice(g.b)}. <button class="txt" data-a="undob">Undo</button>`:'Couldn’t save. Try again.';return}
  if(a=='undob'){const g=S.gone,o=cfg.breaks;if(!g)return;b.disabled=true;const ok=await saveCfg({breaks:[...o,g].sort((p,q)=>p.a.localeCompare(q.a))});if(ok)S.gone=null;else cfg.breaks=o;draw();$('b-msg').textContent=ok?'Vacation is back.':'Couldn’t save. Try again.';return}
  if(a=='addb'){const x=$('b-a').value,y=$('b-b').value||x,o=cfg.breaks;if(!x||y<x||(D(y)-D(x))/864e5>120)return $('b-msg').textContent='Pick the first and last day off.';const ok=await saveCfg({breaks:[...o,{a:x,b:y}].sort((p,q)=>p.a.localeCompare(q.a))});if(!ok)cfg.breaks=o;else draw();$('b-msg').textContent=ok?'Vacation added.':'Couldn’t save. Try again.';return}
  if(a=='pin'){b.disabled=true;await savePin();b.disabled=false;return}
