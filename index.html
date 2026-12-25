@@ -62,7 +62,7 @@ details{border-bottom:1px solid var(--line)}summary{min-height:48px;padding:12px
 .pill{min-height:36px;padding:5px 13px;border-radius:18px;font-size:14px;background:var(--bg);flex:none}.pill.today{background:var(--gold);color:#2a1019}
 #lock,#login{position:fixed;inset:0;background:var(--main);color:#fff;z-index:20;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center}
 #lock input,#login input{max-width:200px;text-align:center;font-size:24px;letter-spacing:.3em;background:#fff;color:#2a1019;border:0}#lock button,#login button{background:var(--gold);color:#2a1019;width:200px}#lock p,#login p{min-height:24px}
-#login input{max-width:300px;width:100%;font-size:17px;letter-spacing:0}#login form{display:grid;justify-items:center;gap:14px;width:min(300px,86vw)}
+#login input{max-width:300px;width:100%;font-size:17px;letter-spacing:0}#lock .dots{-webkit-text-security:disc}#lock #fpw{max-width:300px;width:100%;font-size:17px;letter-spacing:0}#lock #fgo{width:auto}#lock .link{background:none;color:#fff;text-decoration:underline;width:auto;font-weight:400}#lock form{display:grid;justify-items:center;gap:14px;width:min(300px,86vw)}#lock form[hidden]{display:none}#login form{display:grid;justify-items:center;gap:14px;width:min(300px,86vw)}
 .recbar{display:flex;gap:8px;margin-bottom:10px}.recbar #mic{margin:0}.recbar #mic{flex:1}
 #edit{position:fixed;inset:0;background:var(--bg);z-index:10;overflow:auto;padding:20px 16px 40px}
 </style></head><body>
@@ -94,7 +94,7 @@ details{border-bottom:1px solid var(--line)}summary{min-height:48px;padding:12px
 <div id="edit" hidden></div>
 <nav aria-label="Main"><div class="in" id="nav"></div></nav>
 <div id="login" hidden><h1>Hashpoah</h1><form id="lf"><div id="lu" hidden><label for="lurl">Connection link</label><input id="lurl" autocomplete="off" autocapitalize="off" spellcheck="false"></div><label for="lpw">Password</label><input id="lpw" type="password" autocomplete="current-password"><button id="lgo">Sign in</button><p id="lerr" role="alert"></p></form></div>
-<div id="lock" hidden><h1>Hashpoah</h1><label for="pin">Enter your PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"><button id="unlock">Open</button><p id="perr" role="alert"></p></div>
+<div id="lock" hidden><h1>Hashpoah</h1><form id="pf1"><label for="pin">Enter your PIN</label><input id="pin" class="dots" type="text" inputmode="numeric" autocomplete="off" maxlength="8"><button id="unlock">Open</button><p id="perr" role="alert"></p><button type="button" id="forgot" class="link">Forgot your PIN? Use your password</button></form><form id="pf2" hidden><label for="fpw">Your app password</label><input id="fpw" type="password" autocomplete="current-password"><button id="fgo">Open and turn off the PIN</button><p id="ferr2" role="alert"></p><button type="button" id="fback" class="link">Back to PIN</button></form></div>
 <script>{
 
 const ZAL='Zal - Shiur Alef',GROUPS=['Mesivta',ZAL,'Alumni','Parent','Other'],UN='Shiur Alef or Alumni';
@@ -293,8 +293,8 @@ function drawSetup(){const el=$('v-setup');if(el.contains(document.activeElement
  <h2>How AI writes up my notes</h2><div class="f"><label for="s-style">Instructions</label><textarea id="s-style" rows="12">${esc(cfg.style)}</textarea></div>
  <button class="go big" data-a="savecfg">Save</button><p id="s-msg" role="status" style="margin-top:10px"></p>
  <h2>Privacy</h2><p>Your names and notes stay in your own Google account. Gemini gets a recording or notes when you use an AI button, and when you open a Bochur whose summary needs writing.</p><div class="act"><button data-a="signout">Sign out on this device</button></div>
- <div class="f"><label for="s-pin">${cfg.pin?'Change PIN':'Add a PIN'} <i>4 to 8 digits</i></label><input id="s-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div>
- <div class="act"><button data-a="pin">${cfg.pin?'Change PIN':'Turn on PIN'}</button>${cfg.pin?'<button class="txt" data-a="nopin">Turn off</button><button class="txt" data-a="locknow">Lock now</button>':''}</div><p id="p-msg" role="status"></p><p><small>The PIN hides the app on your screen, for when someone picks up your phone. It doesn’t encrypt the Google Sheet.</small></p>`}
+ <div class="f"><label for="s-pin">${cfg.pin?'Change PIN':'Add a PIN'} <i>4 to 8 digits</i></label><input id="s-pin" type="text" inputmode="numeric" maxlength="8" autocomplete="off"></div>
+ <div class="act"><button data-a="pin">${cfg.pin?'Save new PIN':'Turn on PIN'}</button>${cfg.pin?'<button class="txt" data-a="nopin">Turn off</button><button class="txt" data-a="locknow">Lock now</button>':''}</div><p id="p-msg" role="status"></p><p><small>This is separate from your password. The PIN hides the app on your screen, for when someone picks up your phone. It doesn’t encrypt the Google Sheet.</small></p>`}
 
 /* log form */
 const F=['name','date','time','dur','notes'];let raw=null,dirtyDate=false,ts=null;
@@ -407,9 +407,9 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button')
  if(a=='savecfg'){b.disabled=true;const ok=await saveCfg({goal:Math.max(0,+$('s-goal').value||0),zal:Math.max(0,+$('s-zal').value||0),unit:$('s-unit').value,per:$('s-per').value,from:$('s-from').value||cfg.from,zs:$('s-zs').value,adj:Math.max(0,+$('s-adj').value||0),gap:Math.max(1,+$('s-gap').value||30),style:$('s-style').value.trim()||STYLE});b.disabled=false;if(ok)load().catch(()=>{});$('s-msg').textContent=ok?'Saved.':'Couldn’t save. Check your connection and try again.';return}
  if(d.nob){const o=cfg.breaks;if(!await saveCfg({breaks:o.filter((_,i)=>i!=d.nob)}))cfg.breaks=o;return draw()}
  if(a=='addb'){const x=$('b-a').value,y=$('b-b').value||x,o=cfg.breaks;if(!x||y<x||(D(y)-D(x))/864e5>120)return $('b-msg').textContent='Pick the first and last day off.';const ok=await saveCfg({breaks:[...o,{a:x,b:y}].sort((p,q)=>p.a.localeCompare(q.a))});if(!ok)cfg.breaks=o;else draw();$('b-msg').textContent=ok?'Vacation added.':'Couldn’t save. Try again.';return}
- if(a=='pin'){const v=$('s-pin').value;if(!/^\d{4,8}$/.test(v))return $('p-msg').textContent='Use 4 to 8 digits.';b.disabled=true;const salt=crypto.randomUUID(),old=cfg.pin,ok=await saveCfg({pin:{salt,h:await hash(v,salt)}});b.disabled=false;if(!ok)cfg.pin=old;else{mark(1);draw()}$('p-msg').textContent=ok?'PIN is on.':'Couldn’t save the PIN. Try again.';return}
+ if(a=='pin'){b.disabled=true;await savePin();b.disabled=false;return}
  if(a=='nopin'){const old=cfg.pin;if(await saveCfg({pin:null})){mark(0);draw()}else{cfg.pin=old;$('p-msg').textContent='Couldn’t turn it off. Try again.'}return}
- if(a=='locknow')return lock();if(a=='signout'){api('logout').catch(()=>{}).finally(()=>{tok=null;ls.set('hsh-tok',null);store.set('hsh-draft',null);location.reload()});return}
+ if(a=='locknow'){if($('s-pin').value.trim()){b.disabled=true;const ok=await savePin();b.disabled=false;if(!ok)return}return lock()}if(a=='signout'){api('logout').catch(()=>{}).finally(()=>{tok=null;ls.set('hsh-tok',null);store.set('hsh-draft',null);location.reload()});return}
  if(a=='esave')return eSave(b);if(a=='eclose')return $('edit').hidden=true;
  if(a=='edel'){b.dataset.a='edel2';b.textContent='Tap again to delete for good';return}
  if(a=='edel2')return eRun(b,async()=>{await api('remove',{item:ref(ed)})})});
@@ -424,12 +424,19 @@ $('lf').addEventListener('submit',async e=>{e.preventDefault();const b=$('lgo');
 /* lock */
 const mark=v=>{try{v?localStorage.setItem('hsh-pin','1'):localStorage.removeItem('hsh-pin')}catch{}},had=()=>{try{return localStorage.getItem('hsh-pin')}catch{return null}};
 const inert=v=>document.querySelectorAll('header,main,nav,#edit').forEach(e=>e.inert=v);
-function lock(){$('lock').hidden=false;inert(true);$('pin').value='';$('perr').textContent=''}
+/* saves what is in the PIN box, then checks that the same digits really open it */
+async function savePin(){const v=$('s-pin').value.trim();if(!/^\d{4,8}$/.test(v)){$('p-msg').textContent='Use 4 to 8 digits.';return false}
+ const salt=crypto.randomUUID(),old=cfg.pin,h=await hash(v,salt),ok=h==await hash(v,salt)&&await saveCfg({pin:{salt,h}});if(!ok)cfg={...cfg,pin:old};else{mark(1);document.activeElement?.blur();draw()}$('p-msg').textContent=ok?'Your PIN is now '+v+'.':'Couldn’t save the PIN, so nothing changed. Try again.';return ok}
+function lock(){$('pf1').hidden=false;$('pf2').hidden=true;$('fpw').value='';if($('p-msg'))$('p-msg').textContent='';$('lock').hidden=false;inert(true);$('pin').value='';$('perr').textContent=''}
 function open(){$('lock').hidden=true;inert(false)}
 let tries=0;async function unlock(){const b=$('unlock');if(b.disabled)return;b.disabled=true;$('perr').textContent='';if(!cfgOk)await loadCfg();
- if(!cfgOk)$('perr').textContent='Can’t check your PIN right now. Try again.';else if(!cfg.pin||await hash($('pin').value,cfg.pin.salt)==cfg.pin.h){tries=0;open();b.disabled=false;if(!S.rows)refresh();return}
+ if(!cfgOk)$('perr').textContent='Can’t check your PIN right now. Try again.';else if(!cfg.pin||await hash($('pin').value.trim(),cfg.pin.salt)==cfg.pin.h){tries=0;open();b.disabled=false;if(!S.rows)refresh();return}
  else{tries++;$('perr').textContent='Wrong PIN.';if(tries>4)await new Promise(r=>setTimeout(r,15000))}$('pin').value='';b.disabled=false}
-$('unlock').onclick=unlock;$('pin').onkeydown=e=>{if(e.key=='Enter')unlock()};
+$('pf1').addEventListener('submit',e=>{e.preventDefault();unlock()});
+$('forgot').onclick=()=>{$('pf1').hidden=true;$('pf2').hidden=false;$('ferr2').textContent='';$('fpw').focus()};$('fback').onclick=()=>{$('pf2').hidden=true;$('pf1').hidden=false};
+$('pf2').addEventListener('submit',async e=>{e.preventDefault();const b=$('fgo');if(b.disabled)return;b.disabled=true;$('ferr2').textContent='';
+ try{const d=await api('login',{p:$('fpw').value});tok=d.t;ls.set('hsh-tok',tok);$('fpw').value='';cfgOk=false;await loadCfg();if(!await saveCfg({pin:null}))throw{code:'net'};mark(0);tries=0;open();draw();refresh()}
+ catch(x){$('ferr2').textContent={wrong:'Wrong password.',locked:'Too many tries. Wait 15 minutes, then try again.'}[x.code]||why(x)}b.disabled=false});
 let away=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else{if(tok&&S.rows&&!S.busy&&$('edit').hidden&&away&&Date.now()-away>300000)load().then(draw).catch(()=>{});if(!dirtyDate)$('date').value=today();if(cfg.pin&&away&&Date.now()-away>120000)lock()}});
 
 async function begin(){if(had())lock();S.bootErr=null;await loadCfg();if(!tok)return;if(cfg.pin&&cfgOk){mark(1);if($('lock').hidden)lock();return}if(cfgOk){mark(0);open()}else if(had())return;draw();refresh()}
